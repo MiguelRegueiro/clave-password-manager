@@ -53,7 +53,7 @@ fun saveInfo(form: Form): SaveInfo = SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_PA
   arrayOf(form.newFields.first().id)).apply {
     form.username?.let { setOptionalIds(arrayOf(it.id)) }
     setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
-    setDescription("Guardar en Clave para ${form.target}. Confirma el destino y el perfil antes de guardar.")
+    setDescription("Guardar en Clave para ${form.target}. Confirma el destino y la categoría antes de guardar.")
   }.build()
 
 class ClaveAutofillService : AutofillService() {

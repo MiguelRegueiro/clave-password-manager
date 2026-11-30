@@ -5,10 +5,10 @@
 ```text
 Browser / Android app → Android Autofill → ClaveAutofillService
   → authenticated suggestion + SaveInfo
-  → AutofillActivity → biometrics → target confirmation → profile/account picker
+  → AutofillActivity → biometrics → target confirmation → category/account picker
   → shared NativeVault → FillResponse → Android fills the original form
 
-Form submission → Android save prompt → AutofillActivity → profile selection → NativeVault
+Form submission → Android save prompt → AutofillActivity → category selection → NativeVault
 Compose screens → MainActivity → same NativeVault
 ```
 
@@ -24,7 +24,7 @@ Only explicit HTTPS origins without user info or nonstandard ports are accepted.
 
 Web-domain association is not independently verified. The picker requires explicit confirmation of the requesting package and claimed domain, as described in Android's fallback guidance. This is weaker than automatic Digital Asset Links/trusted-browser verification and remains a hardening task. Never treat the confirmation as proof of a verified domain.
 
-Generating requires a username and profile. Credentials are saved before filling. Updating an existing entry requires confirmation and retains the previous password until the website change is confirmed; account details offer rollback. Android save requests also require review and update confirmation. The browser decides when a save request occurs; generation does not depend on that callback.
+Generating requires a username and category. Credentials are saved before filling. Updating an existing entry requires confirmation and retains the previous password until the website change is confirmed; account details offer rollback. Android save requests also require review and update confirmation. The browser decides when a save request occurs; generation does not depend on that callback.
 
 The service does not retrieve emails/OTP, submit forms, solve CAPTCHA, use accessibility scraping or create overlays. Keyboard inline suggestions, passkeys, cross-domain credential sharing and multi-step username-only flows are not implemented. Dropdown-based Autofill and manual copy/paste are the supported paths.
 
@@ -58,9 +58,9 @@ Use fictional credentials. Serve fixtures/autofill.html over HTTPS with a device
 | Generate in Ocio                             | Saved before filling; new/confirmation fields filled                  |
 | Current + new-password form                  | Generation leaves current password untouched                          |
 | Website rejects an update                    | Previous password recoverable from pending detail                     |
-| Login on exact saved origin                  | Accounts grouped by profile; selection fills form                     |
-| Manually enter and submit credentials        | Android save prompt and profile confirmation when browser supports it |
-| Existing username/profile/destination        | Explicit update confirmation                                          |
+| Login on exact saved origin                  | Accounts grouped by category; selection fills form                    |
+| Manually enter and submit credentials        | Android save prompt and category confirmation when supported           |
+| Existing username/category/destination       | Explicit update confirmation                                          |
 | HTTP, mixed origin, different domain         | Rejected or no matching credentials                                   |
 | Different app signing certificate            | Native app credential not offered                                     |
 | Background picker or wait one minute         | Close session and clear key                                           |
@@ -71,4 +71,4 @@ Use fictional credentials. Serve fixtures/autofill.html over HTTPS with a device
 
 ## Verification boundary
 
-The six vault/autofill Kotlin files and document model compile directly against Android API 36. Twelve JVM tests cover matching, generation, crypto and immutable document/profile/pending-password operations. Toolchain discovery and shell syntax pass. Full Compose/Gradle APK assembly, manifest merge, R8, Keystore behavior, installation and this device matrix remain unverified: the assistant environment cannot write the Gradle home or resolve dependency-download hosts. No native APK was produced here.
+The six vault/autofill Kotlin files and document model compile directly against Android API 36. Twelve JVM tests cover matching, generation, crypto and immutable document/category/pending-password operations. Toolchain discovery and shell syntax pass. Full Compose/Gradle APK assembly, manifest merge, R8, Keystore behavior, installation and this device matrix remain unverified: the assistant environment cannot write the Gradle home or resolve dependency-download hosts. No native APK was produced here.

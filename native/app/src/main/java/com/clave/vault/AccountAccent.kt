@@ -14,7 +14,7 @@ enum class AccountAccent(val label: String, val lightContainer: Long, val lightT
 
     companion object {
         fun fromStored(value: String?) = entries.firstOrNull { it.name == value }
-        // Color is a user choice, not inferred from a profile's name.
-        fun forProfile(@Suppress("UNUSED_PARAMETER") name: String) = SLATE
+        // Color is a user choice, not inferred from a category's name.
+        fun forCategory(@Suppress("UNUSED_PARAMETER") name: String) = SLATE
     }
 }

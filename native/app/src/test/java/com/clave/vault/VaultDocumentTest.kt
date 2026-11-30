@@ -1,5 +1,6 @@
 package com.clave.vault
 
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -11,6 +12,28 @@ class VaultDocumentTest {
         val input = empty().upsert(entry().copy(status = "pending", previousPassword = "old", appPackage = "browser", appSignature = "cert"))
         assertEquals(input, VaultDocument.fromJson(input.toJson()))
         assertEquals(7L, input.revision)
+    }
+
+    @Test fun existingVaultsKeepCategoryAssignmentsAndColors() {
+        val stored = JSONObject("""
+            {
+              "version": 1,
+              "revision": 7,
+              "profiles": ["Personal", "Trabajo"],
+              "profileColors": {"Personal": "VIOLET"},
+              "credentials": [{"id": "1", "title": "Example", "username": "alice", "password": "test", "profile": "Personal"}]
+            }
+        """.trimIndent())
+        val document = VaultDocument.fromJson(stored)
+        val account = document.credentials.single()
+        assertEquals(listOf("Personal", "Trabajo"), document.categories)
+        assertEquals("Personal", account.category)
+        assertEquals(AccountAccent.VIOLET, document.accountColor(account))
+
+        val updated = document.renameCategory("Personal", "Familia").toJson()
+        assertEquals("Familia", updated.getJSONArray("profiles").getString(0))
+        assertEquals("Familia", updated.getJSONArray("credentials").getJSONObject(0).getString("profile"))
+        assertEquals("VIOLET", updated.getJSONObject("profileColors").getString("Familia"))
     }
 
     @Test fun editsAreImmutableAndDoNotDuplicateIds() {
@@ -25,15 +48,15 @@ class VaultDocumentTest {
         assertTrue(changed.delete(item.id).credentials.isEmpty())
     }
 
-    @Test fun profileRenameUpdatesAccountsAndRejectsCollisions() {
+    @Test fun categoryRenameUpdatesAccountsAndRejectsCollisions() {
         val document = empty().upsert(entry())
-        val renamed = document.renameProfile("Personal", "Ocio")
-        assertEquals("Ocio", renamed.credentials.single().profile)
-        assertThrows(IllegalArgumentException::class.java) { document.addProfile(" personal ") }
-        assertThrows(IllegalArgumentException::class.java) { document.renameProfile("Personal", "TRABAJO") }
-        assertThrows(IllegalArgumentException::class.java) { document.deleteProfile("Personal") }
-        val single = document.deleteProfile("Trabajo")
-        assertThrows(IllegalArgumentException::class.java) { single.deleteProfile("Personal") }
+        val renamed = document.renameCategory("Personal", "Ocio")
+        assertEquals("Ocio", renamed.credentials.single().category)
+        assertThrows(IllegalArgumentException::class.java) { document.addCategory(" personal ") }
+        assertThrows(IllegalArgumentException::class.java) { document.renameCategory("Personal", "TRABAJO") }
+        assertThrows(IllegalArgumentException::class.java) { document.deleteCategory("Personal") }
+        val single = document.deleteCategory("Trabajo")
+        assertThrows(IllegalArgumentException::class.java) { single.deleteCategory("Personal") }
     }
 
     @Test fun pendingChangesCanBeConfirmedOrRolledBack() {
@@ -52,7 +75,7 @@ class VaultDocumentTest {
 
     @Test fun invalidInputIsRejectedBeforeWriting() {
         for (item in listOf(entry().copy(title = "x".repeat(101)), entry().copy(username = ""), entry().copy(password = ""),
-            entry().copy(profile = "Missing"), entry().copy(website = "http://example.com"), entry().copy(website = "https://user@example.com"))) {
+            entry().copy(category = "Missing"), entry().copy(website = "http://example.com"), entry().copy(website = "https://user@example.com"))) {
             assertThrows(IllegalArgumentException::class.java) { empty().upsert(item) }
         }
     }
@@ -71,31 +94,31 @@ class VaultDocumentTest {
         val read = VaultDocument.fromJson(json)
         assertNull(read.credentials.single().accent)
         assertEquals(AccountAccent.SLATE, read.accountColor(read.credentials.single()))
-        assertEquals(AccountAccent.ROSE, read.setProfileColor("Personal", AccountAccent.ROSE).accountColor(read.credentials.single()))
+        assertEquals(AccountAccent.ROSE, read.setCategoryColor("Personal", AccountAccent.ROSE).accountColor(read.credentials.single()))
     }
 
     @Test fun colorsRoundTripRenameDeleteAndReset() {
         val item = entry().copy(accent = AccountAccent.AMBER)
-        val colored = empty().upsert(item).setProfileColor("Personal", AccountAccent.VIOLET)
+        val colored = empty().upsert(item).setCategoryColor("Personal", AccountAccent.VIOLET)
         assertEquals(colored, VaultDocument.fromJson(colored.toJson()))
-        val renamed = colored.renameProfile("Personal", "Family")
-        assertEquals(AccountAccent.VIOLET, renamed.profileColor("Family"))
-        assertFalse(renamed.profileColors.containsKey("Personal"))
-        // Old per-account overrides must never override the profile color.
+        val renamed = colored.renameCategory("Personal", "Family")
+        assertEquals(AccountAccent.VIOLET, renamed.categoryColor("Family"))
+        assertFalse(renamed.categoryColors.containsKey("Personal"))
+        // Old per-account overrides must never override the category color.
         assertEquals(AccountAccent.VIOLET, renamed.accountColor(renamed.credentials.single()))
         val reset = renamed.upsert(renamed.credentials.single().copy(accent = null))
         assertEquals(AccountAccent.VIOLET, reset.accountColor(reset.credentials.single()))
-        assertFalse(reset.delete(item.id).deleteProfile("Family").profileColors.containsKey("Family"))
-        val automatic = empty().renameProfile("Personal", "Other")
-        assertEquals(AccountAccent.SLATE, automatic.profileColor("Other"))
+        assertFalse(reset.delete(item.id).deleteCategory("Family").categoryColors.containsKey("Family"))
+        val automatic = empty().renameCategory("Personal", "Other")
+        assertEquals(AccountAccent.SLATE, automatic.categoryColor("Other"))
     }
 
-    @Test fun unknownColorsFallBackAndBadProfileChangesAreRejected() {
+    @Test fun unknownColorsFallBackAndBadCategoryChangesAreRejected() {
         val json = empty().upsert(entry()).toJson()
         json.getJSONObject("profileColors").put("Personal", "INVALID")
         json.getJSONArray("credentials").getJSONObject(0).put("accent", "INVALID")
         val read = VaultDocument.fromJson(json)
         assertEquals(AccountAccent.SLATE, read.accountColor(read.credentials.single()))
-        assertThrows(IllegalArgumentException::class.java) { read.setProfileColor("Missing", AccountAccent.BLUE) }
+        assertThrows(IllegalArgumentException::class.java) { read.setCategoryColor("Missing", AccountAccent.BLUE) }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -96,14 +97,14 @@ private val DarkPalette = darkColorScheme(
     onScreen: (String) -> Unit, onSelect: (String) -> Unit, onNew: (String, String?) -> Unit,
     onEdit: (Credential) -> Unit, onBack: () -> Unit, onSave: (Credential) -> Unit,
     onDelete: (String) -> Unit, onConfirm: (String) -> Unit, onRestore: (String) -> Unit,
-    onSaveProfile: (String?, String, AccountAccent) -> Unit,
-    onDeleteProfile: (String) -> Unit, onCopy: (String) -> Unit, onEnableAutofill: () -> Unit,
+    onSaveCategory: (String?, String, AccountAccent) -> Unit,
+    onDeleteCategory: (String) -> Unit, onCopy: (String) -> Unit, onEnableAutofill: () -> Unit,
     onDismissError: () -> Unit, onDismissNotice: () -> Unit,
 ) {
     val snackbars = remember { SnackbarHostState() }
-    var creatingProfile by remember(document == null, screen) { mutableStateOf(false) }
-    var profileFilter by remember { mutableStateOf<String?>(null) }
-    if (document != null && profileFilter != null && profileFilter !in document.profiles) profileFilter = null
+    var creatingCategory by remember(document == null, screen) { mutableStateOf(false) }
+    var categoryFilter by remember { mutableStateOf<String?>(null) }
+    if (document != null && categoryFilter != null && categoryFilter !in document.categories) categoryFilter = null
     LaunchedEffect(notice) { if (notice != null) { snackbars.showSnackbar(notice); onDismissNotice() } }
     val detail = document?.credentials?.firstOrNull { it.id == selected }
     // Keep the bottom bar out of the IME's space, including its closing animation.
@@ -116,12 +117,12 @@ private val DarkPalette = darkColorScheme(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbars) },
         floatingActionButton = {
-            if (document != null && screen in listOf("vault", "profiles") && draft == null && detail == null && !keyboardOpen) {
-                FloatingActionButton(onClick = { if (!busy) { if (screen == "profiles") creatingProfile = true else onNew("", profileFilter) } },
+            if (document != null && screen in listOf("vault", "categories") && draft == null && detail == null && !keyboardOpen) {
+                FloatingActionButton(onClick = { if (!busy) { if (screen == "categories") creatingCategory = true else onNew("", categoryFilter) } },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     shape = RoundedCornerShape(20.dp)) {
-                    Icon(painterResource(R.drawable.ic_plus), contentDescription = if (screen == "profiles") "Nuevo perfil" else "Nueva cuenta", modifier = Modifier.size(28.dp))
+                    Icon(painterResource(R.drawable.ic_plus), contentDescription = if (screen == "categories") "Nueva categoría" else "Nueva cuenta", modifier = Modifier.size(28.dp))
                 }
             }
         },
@@ -131,18 +132,19 @@ private val DarkPalette = darkColorScheme(
                 shape = RoundedCornerShape(30.dp), shadowElevation = 8.dp,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            ) { Row(Modifier.fillMaxWidth().padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                listOf("vault" to "Cuentas", "generator" to "Generar", "profiles" to "Perfiles", "settings" to "Ajustes").forEachIndexed { index, (key, label) ->
+            ) { Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOf("vault" to "Cuentas", "generator" to "Generar", "categories" to "Categorías", "settings" to "Ajustes").forEachIndexed { index, (key, label) ->
                     val active = screen == key
                     Surface(onClick = { if (!busy) onScreen(key) }, shape = RoundedCornerShape(26.dp),
                         color = if (active) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
                         contentColor = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f).semantics { this.selected = active; role = Role.Tab }) {
+                        modifier = Modifier.weight(1f).fillMaxHeight().semantics { this.selected = active; role = Role.Tab }) {
                         Column(Modifier.heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-                            Icon(painterResource(listOf(R.drawable.ic_shield, R.drawable.ic_key, R.drawable.ic_profiles, R.drawable.ic_settings)[index]),
+                            Icon(painterResource(listOf(R.drawable.ic_shield, R.drawable.ic_key, R.drawable.ic_categories, R.drawable.ic_settings)[index]),
                                 contentDescription = null, modifier = Modifier.size(28.dp))
-                            Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                            Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
                 }
@@ -160,11 +162,11 @@ private val DarkPalette = darkColorScheme(
                     detail != null -> key(detail.id) { AccountTheme(document.accountColor(detail)) {
                         Detail(detail, document, busy, onBack, onEdit, onDelete, onConfirm, onRestore, onCopy)
                     } }
-                    screen == "generator" -> Generator(onCopy) { password -> onNew(password, profileFilter) }
-                    screen == "profiles" -> Profiles(document, busy, creatingProfile, { creatingProfile = false }, onSaveProfile, onDeleteProfile)
+                    screen == "generator" -> Generator(onCopy) { password -> onNew(password, categoryFilter) }
+                    screen == "categories" -> Categories(document, busy, creatingCategory, { creatingCategory = false }, onSaveCategory, onDeleteCategory)
                     screen == "settings" -> SettingsScreen(autofillEnabled, onEnableAutofill, themeMode, onThemeChange)
                     else -> VaultList(document, busy, onSelect, onLock, autofillEnabled, onEnableAutofill, !keyboardOpen,
-                        profileFilter, { profileFilter = it })
+                        categoryFilter, { categoryFilter = it })
                 }
             }
         }
@@ -226,9 +228,9 @@ private val DarkPalette = darkColorScheme(
 }
 
 @Composable private fun VaultList(doc: VaultDocument, busy: Boolean, select: (String) -> Unit, lock: () -> Unit, autofill: Boolean, enable: () -> Unit, reserveFabSpace: Boolean,
-                                 profile: String?, onProfileChange: (String?) -> Unit) {
+                                 category: String?, onCategoryChange: (String?) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val entries = doc.credentials.filter { (profile == null || it.profile == profile) &&
+    val entries = doc.credentials.filter { (category == null || it.category == category) &&
         listOf(it.title, it.username, it.website, it.appPackage).any { text -> text.contains(query, ignoreCase = true) } }.sortedBy { it.title.lowercase() }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
@@ -242,11 +244,11 @@ private val DarkPalette = darkColorScheme(
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ChoiceChip("Todas", profile == null, { onProfileChange(null) })
-                doc.profiles.forEach { name -> ChoiceChip(name, profile == name, { onProfileChange(name) }, accent = doc.profileColor(name)) }
+                ChoiceChip("Todas", category == null, { onCategoryChange(null) })
+                doc.categories.forEach { name -> ChoiceChip(name, category == name, { onCategoryChange(name) }, accent = doc.categoryColor(name)) }
             }
         }
-        if (entries.isEmpty()) item { InfoCard(if (doc.credentials.isEmpty()) "Sin cuentas todavía" else "Sin resultados", if (doc.credentials.isEmpty()) "Añade tu primera cuenta." else "Prueba otra búsqueda o perfil.") }
+        if (entries.isEmpty()) item { InfoCard(if (doc.credentials.isEmpty()) "Sin cuentas todavía" else "Sin resultados", if (doc.credentials.isEmpty()) "Añade tu primera cuenta." else "Prueba otra búsqueda o categoría.") }
         items(entries, key = { it.id }) { entry ->
             val accent = doc.accountColor(entry)
             ElevatedCard(onClick = { if (!busy) select(entry.id) }, modifier = Modifier.fillMaxWidth(),
@@ -257,9 +259,9 @@ private val DarkPalette = darkColorScheme(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(entry.username, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (profile == null || entry.status == "pending") {
+                        if (category == null || entry.status == "pending") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (profile == null) Text(entry.profile, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (category == null) Text(entry.category, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (entry.status == "pending") Text("· Pendiente", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -284,7 +286,7 @@ private val DarkPalette = darkColorScheme(
             AccountTile(entry.title, doc.accountColor(entry), large = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Heading(entry.title)
-                ProfileBadge(entry.profile, doc.profileColor(entry.profile))
+                CategoryBadge(entry.category, doc.categoryColor(entry.category))
             }
         }
         ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -321,16 +323,16 @@ private val DarkPalette = darkColorScheme(
 }
 
 @Composable private fun Editor(original: Credential, doc: VaultDocument, busy: Boolean, back: () -> Unit, save: (Credential) -> Unit) {
-    val profiles = doc.profiles
+    val categories = doc.categories
     // Deliberately not rememberSaveable: no secrets in saved instance state or disk bundles.
     var title by remember { mutableStateOf(original.title) }
     var user by remember { mutableStateOf(original.username) }
     var secret by remember { mutableStateOf(original.password) }
     var website by remember { mutableStateOf(original.website) }
-    var profile by remember { mutableStateOf(original.profile) }
+    var category by remember { mutableStateOf(original.category) }
     var visible by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
-    val changed = title != original.title || user != original.username || secret != original.password || website != original.website || profile != original.profile
+    val changed = title != original.title || user != original.username || secret != original.password || website != original.website || category != original.category
     BackHandler { if (changed) discard = true else back() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ActionIcon(R.drawable.ic_back, "Cancelar edición", { if (changed) discard = true else back() })
@@ -347,11 +349,11 @@ private val DarkPalette = darkColorScheme(
         OutlinedTextField(title, { title = it.take(100) }, label = { Text("Nombre (opcional)") }, shape = RoundedCornerShape(20.dp), singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(website, { website = it }, label = { Text("Web HTTPS (opcional)") }, singleLine = true, enabled = !busy,
             shape = RoundedCornerShape(20.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
-        Text("Perfil", style = MaterialTheme.typography.labelLarge)
+        Text("Categoría", style = MaterialTheme.typography.labelLarge)
         FlowRow(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            profiles.forEach { name -> ChoiceChip(name, profile == name, { profile = name }, accent = doc.profileColor(name)) }
+            categories.forEach { name -> ChoiceChip(name, category == name, { category = name }, accent = doc.categoryColor(name)) }
         }
-        Button(onClick = { save(original.copy(title = title.trim(), username = user.trim(), password = secret, website = website.trim(), profile = profile)) },
+        Button(onClick = { save(original.copy(title = title.trim(), username = user.trim(), password = secret, website = website.trim(), category = category)) },
             enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = RoundedCornerShape(18.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 1.dp)) { Text("Guardar cuenta") }
     }
@@ -413,21 +415,21 @@ private val DarkPalette = darkColorScheme(
     }
 }
 
-@Composable private fun Profiles(doc: VaultDocument, busy: Boolean, creating: Boolean, closeCreate: () -> Unit,
+@Composable private fun Categories(doc: VaultDocument, busy: Boolean, creating: Boolean, closeCreate: () -> Unit,
                                 save: (String?, String, AccountAccent) -> Unit, delete: (String) -> Unit) {
     var editing by remember { mutableStateOf<String?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Heading("Perfiles") }
-        items(doc.profiles, key = { it }) { profile ->
-            ElevatedCard(onClick = { editing = profile }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+        item { Heading("Categorías") }
+        items(doc.categories, key = { it }) { category ->
+            ElevatedCard(onClick = { editing = category }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.elevatedCardElevation(defaultElevation = 5.dp),
                 colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AccountTile(profile, doc.profileColor(profile))
+                    AccountTile(category, doc.categoryColor(category))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(profile, style = MaterialTheme.typography.titleMedium)
-                        val count = doc.credentials.count { it.profile == profile }
+                        Text(category, style = MaterialTheme.typography.titleMedium)
+                        val count = doc.credentials.count { it.category == category }
                         Text("$count ${if (count == 1) "cuenta" else "cuentas"}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
                     Glyph(R.drawable.ic_chevron)
@@ -436,23 +438,23 @@ private val DarkPalette = darkColorScheme(
         }
     }
     if (creating || editing != null) key(creating, editing) {
-        ProfileEditor(doc, if (creating) null else editing, busy,
+        CategoryEditor(doc, if (creating) null else editing, busy,
             { closeCreate(); editing = null }, save, delete)
     }
 }
 
-@Composable private fun ProfileEditor(doc: VaultDocument, original: String?, busy: Boolean, dismiss: () -> Unit,
+@Composable private fun CategoryEditor(doc: VaultDocument, original: String?, busy: Boolean, dismiss: () -> Unit,
                                      save: (String?, String, AccountAccent) -> Unit, delete: (String) -> Unit) {
     var name by remember { mutableStateOf(original.orEmpty()) }
-    var color by remember { mutableStateOf(original?.let { doc.profileColor(it) } ?: AccountAccent.SLATE) }
+    var color by remember { mutableStateOf(original?.let { doc.categoryColor(it) } ?: AccountAccent.SLATE) }
     var deleting by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
     val initialDocument = remember { doc }
     LaunchedEffect(doc) { if (submitted && doc != initialDocument) dismiss() }
-    val duplicate = doc.profiles.any { it != original && it.equals(name.trim(), true) }
-    val valid = name.isNotBlank() && !duplicate && (original != null || doc.profiles.size < 100)
-    val changed = original == null || name.trim() != original || color != doc.profileColor(original)
-    val canDelete = original != null && doc.profiles.size > 1 && doc.credentials.none { it.profile == original }
+    val duplicate = doc.categories.any { it != original && it.equals(name.trim(), true) }
+    val valid = name.isNotBlank() && !duplicate && (original != null || doc.categories.size < 100)
+    val changed = original == null || name.trim() != original || color != doc.categoryColor(original)
+    val canDelete = original != null && doc.categories.size > 1 && doc.credentials.none { it.category == original }
     Dialog(onDismissRequest = { if (!busy) dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(max = 680.dp),
             shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -460,8 +462,8 @@ private val DarkPalette = darkColorScheme(
             Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(if (original == null) "Nuevo perfil" else "Perfil", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(if (original == null) "Organiza tus cuentas" else "${doc.credentials.count { it.profile == original }} cuentas", style = MaterialTheme.typography.bodyMedium,
+                        Text(if (original == null) "Nueva categoría" else "Categoría", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(if (original == null) "Organiza tus cuentas" else "${doc.credentials.count { it.category == original }} cuentas", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = dismiss, enabled = !busy, modifier = Modifier.semantics { contentDescription = "Cerrar" }) {
@@ -470,9 +472,9 @@ private val DarkPalette = darkColorScheme(
                 }
                 OutlinedTextField(name, { name = it.take(30) }, enabled = !busy, singleLine = true,
                     label = { Text("Nombre") }, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth(),
-                    isError = duplicate, supportingText = if (duplicate) ({ Text("Ese perfil ya existe") }) else null)
+                    isError = duplicate, supportingText = if (duplicate) ({ Text("Esa categoría ya existe") }) else null)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Color del perfil", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Color de la categoría", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AccountAccent.entries.chunked(4).forEach { rowOptions ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -505,7 +507,7 @@ private val DarkPalette = darkColorScheme(
                     }
                 }
                 if (original != null && !canDelete) Text(
-                    if (doc.profiles.size <= 1) "Conserva al menos un perfil." else "Mueve las cuentas a otro perfil para eliminarlo.",
+                    if (doc.categories.size <= 1) "Conserva al menos una categoría." else "Mueve las cuentas a otra categoría para eliminarla.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (original != null) OutlinedButton(onClick = { deleting = true }, enabled = !busy && canDelete,
@@ -516,12 +518,12 @@ private val DarkPalette = darkColorScheme(
                     }
                     Button(onClick = { submitted = true; save(original, name.trim(), color) }, enabled = !busy && valid && changed,
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)) { Text(if (original == null) "Crear perfil" else "Guardar") }
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)) { Text(if (original == null) "Crear categoría" else "Guardar") }
                 }
             }
         }
     }
-    if (deleting && original != null) ConfirmDialog("¿Eliminar $original?", "Se eliminará este perfil vacío.", { deleting = false }, {
+    if (deleting && original != null) ConfirmDialog("¿Eliminar $original?", "Se eliminará esta categoría vacía.", { deleting = false }, {
         deleting = false; submitted = true; delete(original)
     })
 }
@@ -555,7 +557,7 @@ private val DarkPalette = darkColorScheme(
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("Ayuda y seguridad") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                HelpSection("Autocompletado", "Activa Clave en Android. En Chrome, selecciona «Autocompletar con otro servicio» y reinicia el navegador. Toca un campo de contraseña, elige Clave, confirma la biometría y revisa el sitio. Puedes elegir una cuenta o generar una contraseña y guardarla en un perfil.")
+                HelpSection("Autocompletado", "Activa Clave en Android. En Chrome, selecciona «Autocompletar con otro servicio» y reinicia el navegador. Toca un campo de contraseña, elige Clave, confirma la biometría y revisa el sitio. Puedes elegir una cuenta o generar una contraseña y guardarla en una categoría.")
                 HelpSection("Cambios de contraseña", "Clave guarda antes de rellenar. Termina el cambio en la web y confírmalo en la cuenta de Clave. Si la web lo rechaza, puedes restaurar la contraseña anterior cuando exista.")
                 HelpSection("Compatibilidad", "Algunas webs y navegadores no exponen campos compatibles. Se rechazan HTTP y formularios ambiguos. Clave no verifica automáticamente la relación entre la app solicitante y el dominio: comprueba ambos antes de confirmar.")
                 HelpSection("Privacidad", "La bóveda se bloquea al salir y tras 2 minutos sin actividad. Los detalles se ocultan en 30 segundos. Las capturas están permitidas: evita compartir contraseñas visibles. El portapapeles se limpia cuando Android lo permite.")
@@ -589,7 +591,7 @@ private val DarkPalette = darkColorScheme(
         border = if (chosen) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = modifier.heightIn(min = 36.dp).semantics { selected = chosen; role = Role.RadioButton }) {
         Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         }
     }
 }

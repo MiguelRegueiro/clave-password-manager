@@ -113,17 +113,17 @@ class AutofillActivity : Activity() {
     val vault = session!!.vault
     val entries = vault.getJSONArray("credentials")
     var count = 0
-    val profiles = vault.getJSONArray("profiles")
-    for (p in 0 until profiles.length()) {
-      val profile = profiles.getString(p)
-      val matching = (0 until entries.length()).map { entries.getJSONObject(it) }.filter { matches(it) && it.getString("profile") == profile }
+    val categories = vault.getJSONArray("profiles")
+    for (index in 0 until categories.length()) {
+      val category = categories.getString(index)
+      val matching = (0 until entries.length()).map { entries.getJSONObject(it) }.filter { matches(it) && it.getString("profile") == category }
       if (matching.isNotEmpty()) {
-        text(profile, 18)
+        text(category, 18)
         for (entry in matching) {
           count++
           button("${entry.getString("title")} · ${entry.getString("username")}") {
             AlertDialog.Builder(this).setTitle("Rellenar esta cuenta")
-              .setMessage("${entry.getString("username")}\nPerfil: $profile\nDestino: ${request.form.target}")
+              .setMessage("${entry.getString("username")}\nCategoría: $category\nDestino: ${request.form.target}")
               .setPositiveButton("Rellenar") { _, _ -> fill(entry, false) }
               .setNegativeButton("Cancelar", null).show()
           }
@@ -150,34 +150,34 @@ class AutofillActivity : Activity() {
         else password.setText(CredentialRules.password(size, symbols.isChecked))
       }
     }
-    text("Guardar en el perfil", 13)
-    val profiles = session!!.vault.getJSONArray("profiles")
-    val names = (0 until profiles.length()).map { profiles.getString(it) }
+    text("Guardar en la categoría", 13)
+    val categories = session!!.vault.getJSONArray("profiles")
+    val names = (0 until categories.length()).map { categories.getString(it) }
     val spinner = Spinner(this).apply {
       adapter = ArrayAdapter(this@AutofillActivity, android.R.layout.simple_spinner_dropdown_item, names)
       body.addView(this)
     }
-    val newProfile = field("O crear un perfil (opcional)", "")
+    val newCategory = field("O crear una categoría (opcional)", "")
     button(if (generate) "Guardar y rellenar" else "Guardar cuenta") {
       val user = username.text.toString().trim()
       val secret = password.text.toString()
-      val requestedProfile = newProfile.text.toString().trim().ifEmpty { spinner.selectedItem.toString() }
-      val profile = names.firstOrNull { it.equals(requestedProfile, true) } ?: requestedProfile
+      val requestedCategory = newCategory.text.toString().trim().ifEmpty { spinner.selectedItem.toString() }
+      val category = names.firstOrNull { it.equals(requestedCategory, true) } ?: requestedCategory
       if (user.isEmpty() || user.length > 250) { username.error = "Introduce un usuario (máximo 250 caracteres)."; return@button }
       if (secret.isEmpty() || secret.length > 1024) { password.error = "Introduce una contraseña válida."; return@button }
-      if (profile.length > 30 || profile.equals("Todos", true)) { newProfile.error = "Elige otro nombre (máximo 30 caracteres)."; return@button }
+      if (category.length > 30 || category.equals("Todos", true)) { newCategory.error = "Elige otro nombre (máximo 30 caracteres)."; return@button }
       val entries = session!!.vault.getJSONArray("credentials")
       val existing = (0 until entries.length()).map { entries.getJSONObject(it) }
-        .firstOrNull { matches(it) && it.getString("username") == user && it.getString("profile") == profile }
+        .firstOrNull { matches(it) && it.getString("username") == user && it.getString("profile") == category }
       val commit = {
         try {
           val vault = session!!.vault
-          if (profile !in names) vault.getJSONArray("profiles").put(profile)
+          if (category !in names) vault.getJSONArray("profiles").put(category)
           val entry = existing ?: JSONObject().put("id", UUID.randomUUID().toString())
           if (generate && existing != null && existing.optString("status") != "pending") entry.put("previousPassword", existing.getString("password"))
           if (!generate) entry.remove("previousPassword")
           entry.put("title", (request.form.origin?.removePrefix("https://") ?: request.form.sourcePackage).take(100))
-            .put("website", request.form.origin ?: "").put("username", user).put("password", secret).put("profile", profile)
+            .put("website", request.form.origin ?: "").put("username", user).put("password", secret).put("profile", category)
             .put("appPackage", request.form.sourcePackage).put("appSignature", request.form.signature)
             .put("updatedAt", Instant.now().toString()).put("status", if (generate) "pending" else "saved")
           if (existing == null) entries.put(entry)
@@ -186,7 +186,7 @@ class AutofillActivity : Activity() {
         } catch (error: Exception) { message(error.message ?: "No se pudo guardar. Vuelve a abrir Clave.") }
       }
       if (existing != null) AlertDialog.Builder(this).setTitle("Actualizar contraseña")
-        .setMessage("Ya existe $user en $profile para ${request.form.target}. ¿Sustituir la contraseña guardada?")
+        .setMessage("Ya existe $user en $category para ${request.form.target}. ¿Sustituir la contraseña guardada?")
         .setPositiveButton("Actualizar") { _, _ -> commit() }.setNegativeButton("Cancelar", null).show()
       else commit()
     }

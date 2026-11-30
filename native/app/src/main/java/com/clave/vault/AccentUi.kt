@@ -33,7 +33,7 @@ data class AccentPaint(val container: Color, val text: Color)
         primaryContainer = paint.container, onPrimaryContainer = paint.text), content = content)
 }
 
-@Composable fun ProfileBadge(name: String, accent: AccountAccent) {
+@Composable fun CategoryBadge(name: String, accent: AccountAccent) {
     val paint = accentPaint(accent)
     Surface(color = paint.container, contentColor = paint.text, shape = RoundedCornerShape(9.dp),
         border = BorderStroke(1.dp, paint.text.copy(alpha = 0.18f))) {

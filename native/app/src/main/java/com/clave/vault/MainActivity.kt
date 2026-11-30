@@ -63,17 +63,17 @@ class MainActivity : ComponentActivity() {
                     onUnlock = { unlock() }, onLock = ::lock,
                     onScreen = { screen = it; selected = null; draft = null },
                     onSelect = { id -> unlock(id) },
-                    onNew = { password, profile -> draft = Credential(password = password, profile = profile ?: document!!.profiles.first()); selected = null },
+                    onNew = { password, category -> draft = Credential(password = password, category = category ?: document!!.categories.first()); selected = null },
                     onEdit = { entry -> draft = entry; selected = null; handler.removeCallbacks(hideDetail) },
                     onBack = { draft = null; selected = null },
                     onSave = { entry -> mutate { it.upsert(entry) } },
                     onDelete = { id -> mutate { it.delete(id) } },
                     onConfirm = { id -> mutate { it.confirm(id) } },
                     onRestore = { id -> mutate { it.restore(id) } },
-                    onSaveProfile = { old, name, color -> mutate(closeDetail = false) {
-                        (if (old == null) it.addProfile(name) else it.renameProfile(old, name)).setProfileColor(name.trim(), color)
+                    onSaveCategory = { old, name, color -> mutate(closeDetail = false) {
+                        (if (old == null) it.addCategory(name) else it.renameCategory(old, name)).setCategoryColor(name.trim(), color)
                     } },
-                    onDeleteProfile = { name -> mutate(closeDetail = false) { it.deleteProfile(name) } },
+                    onDeleteCategory = { name -> mutate(closeDetail = false) { it.deleteCategory(name) } },
                     onCopy = ::copySecret, onEnableAutofill = ::enableAutofill,
                     onDismissError = { error = null }, onDismissNotice = { notice = null },
                 )

@@ -69,9 +69,9 @@ object NativeVault {
 
   private fun validate(vault: JSONObject) {
     require(vault.getInt("version") == 1)
-    val profiles = vault.getJSONArray("profiles")
-    require(profiles.length() in 1..100) { "Se permiten entre 1 y 100 perfiles." }
-    val names = (0 until profiles.length()).map { profiles.getString(it) }
+    val categories = vault.getJSONArray("profiles")
+    require(categories.length() in 1..100) { "Se permiten entre 1 y 100 categorías." }
+    val names = (0 until categories.length()).map { categories.getString(it) }
     require(names.all { it.isNotBlank() && it.length <= 30 } && names.distinctBy { it.lowercase() }.size == names.size)
     val entries = vault.getJSONArray("credentials")
     require(entries.length() <= 10000)

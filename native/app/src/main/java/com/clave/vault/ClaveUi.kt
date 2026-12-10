@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -66,7 +67,7 @@ private val LightPalette = lightColorScheme(
 )
 
 private val DarkPalette = darkColorScheme(
-    primary = Color(0xFF454A50), onPrimary = Color(0xFFF0F1F2),
+    primary = Color(0xFFE2E4E7), onPrimary = Color(0xFF202226),
     primaryContainer = Color(0xFF33373C), onPrimaryContainer = Color(0xFFF0F1F2),
     secondary = Color(0xFFC3C6CA), secondaryContainer = Color(0xFF34383D),
     background = Color(0xFF0D0F11), surface = Color(0xFF17191C),
@@ -318,7 +319,8 @@ private val DarkPalette = darkColorScheme(
         }
         Button(onClick = { edit(entry) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(18.dp), elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 1.dp)) { Text("Editar cuenta") }
-        TextButton(onClick = { deleting = true }, enabled = !busy, shape = RoundedCornerShape(16.dp)) { Text("Eliminar cuenta", color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = { deleting = true }, enabled = !busy, shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Eliminar cuenta") }
     }
     if (deleting) ConfirmDialog("¿Eliminar esta cuenta?", "Se borrará de la bóveda. No cambia ni elimina tu cuenta en la web.", { deleting = false }, { deleting = false; delete(entry.id) })
     if (restoring) ConfirmDialog("¿Restaurar la contraseña anterior?", "Solo cambia lo guardado en Clave. Hazlo si la web no aceptó la nueva contraseña.", { restoring = false }, { restoring = false; restore(entry.id) })
@@ -391,7 +393,11 @@ private val DarkPalette = darkColorScheme(
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
         }
-        val sliderColors = SliderDefaults.colors(
+        val sliderColors = if (scheme.background.luminance() < 0.5f) SliderDefaults.colors(
+            thumbColor = scheme.primary,
+            activeTrackColor = scheme.primary,
+            inactiveTrackColor = Color(0xFF747A81),
+        ) else SliderDefaults.colors(
             thumbColor = Color(0xFF969BA1),
             activeTrackColor = Color(0xFF747A81),
             inactiveTrackColor = Color(0xFF303439),

@@ -96,8 +96,9 @@ jobs:
 
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" "$RELEASE_ASSET" "$checksum_file" --clobber
+            gh release edit "$TAG_NAME" --latest
           else
             gh release create "$TAG_NAME" "$RELEASE_ASSET" "$checksum_file" \
               --title "Clave $TAG_NAME" \
-              --generate-notes
+              --generate-notes --latest
           fi

@@ -6,7 +6,7 @@ Run `./build-apk.sh` from the repository. `npm run apk:local` is only a compatib
 
 - Linux/macOS with Bash, JDK 17 (`java` and `javac`), Android SDK Platform 36 and Build-Tools 36.0.0.
 - Internet for the initial Gradle/Maven downloads. The installed app itself has no Internet permission.
-- Android 11+ with enrolled strong biometrics for running the app.
+- Android 11+ with a device PIN, pattern, password, or enrolled strong biometrics. Existing vaults require their original biometric once to migrate.
 
 On Fedora with Adoptium's repository enabled:
 
@@ -26,7 +26,7 @@ The build runs `:app:testReleaseUnitTest :app:assembleRelease`, then copies the 
 
 The first build generates a unique RSA signing key and random password in `.signing/` with private file permissions. Both files are gitignored and must be backed up privately. They are credentials for app updates, not credentials for any online account. Keep the same directory for every future APK. The script refuses to silently replace an incomplete signing setup.
 
-Send **only `artifacts/clave.apk`** using LocalSend. Install it on the phone, then open Clave, create a test vault using biometrics, and enable the Autofill service. Some browsers require selecting external autofill providers in their own settings. Install future APKs over the existing app; don't uninstall to resolve update failures when you need its data.
+Send **only `artifacts/clave.apk`** using LocalSend. Install it on the phone, then open Clave, create a test vault using device authentication, and enable the Autofill service. Some browsers require selecting external autofill providers in their own settings. Install future APKs over the existing app; don't uninstall to resolve update failures when you need its data.
 
 Package: `com.clave.vault.nativeapp`. The old Expo app used `com.clave.vault`. This intentional separation prevents accidental overwriting or data loss during the migration. There is no old-vault import implemented.
 

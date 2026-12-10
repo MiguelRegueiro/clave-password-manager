@@ -4,7 +4,7 @@ Aplicación nativa de Android para gestionar contraseñas. Guarda las cuentas de
 
 ## Funciones
 
-- Desbloqueo con biometría.
+- Desbloqueo con biometría, PIN, patrón o contraseña.
 - Gestión y búsqueda de cuentas por categorías.
 - Generador de contraseñas configurables.
 - Autorrelleno de credenciales en aplicaciones y webs compatibles.

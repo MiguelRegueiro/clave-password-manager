@@ -5,7 +5,7 @@
 ```text
 Browser / Android app → Android Autofill → ClaveAutofillService
   → authenticated suggestion + SaveInfo
-  → AutofillActivity → biometrics → target confirmation → category/account picker
+  → AutofillActivity → device authentication → target confirmation → category/account picker
   → shared NativeVault → FillResponse → Android fills the original form
 
 Form submission → Android save prompt → AutofillActivity → category selection → NativeVault
@@ -14,7 +14,7 @@ Compose screens → MainActivity → same NativeVault
 
 The service never decrypts in the background. One-use request tokens expire after two minutes; intents contain only those tokens. No secrets are logged. The picker is not exported. The service is exported with the system-only BIND_AUTOFILL_SERVICE permission.
 
-The native picker uses a biometric CryptoObject tied to the Keystore private wrapping key. Its unwrapped AES key is cleared on close, background or a one-minute timeout. The main activity holds a native session while unlocked, closes it on background/two-minute inactivity and requires fresh biometrics for account details. There is no JavaScript bridge. Decrypted records exist in JVM memory while unlocked; Compose does not put passwords in saved-instance-state bundles.
+The picker and app use an Android Keystore private wrapping key authorized by strong biometrics or the device credential. The key permits use for 15 seconds after authentication. Existing vaults first require their original biometric CryptoObject, then atomically migrate the wrapped AES key; the old key is retained. The unwrapped AES key is cleared on close, background or a one-minute picker timeout. The main activity closes an unlocked session on background or two-minute inactivity. There is no JavaScript bridge. Decrypted records exist in JVM memory while unlocked; Compose does not put passwords in saved-instance-state bundles.
 
 Writes use a fresh AES-GCM nonce and AtomicFile in noBackupFilesDir. Revisions prevent stale app edits overwriting browser saves. The app also disables Android backups. Garbage-collected plaintext strings cannot be forcibly erased.
 
@@ -30,7 +30,7 @@ The service does not retrieve emails/OTP, submit forms, solve CAPTCHA, use acces
 
 ## Build
 
-Requires Android 11+ with strong enrolled biometrics. The standalone Kotlin/Compose project is tracked under `native/`. There is no Expo prebuild step.
+Requires Android 11+ with a device credential or enrolled strong biometrics. Existing vaults need their original biometric once to migrate. The standalone Kotlin/Compose project is tracked under `native/`. There is no Expo prebuild step.
 
 ```sh
 ./build-apk.sh --check
@@ -47,12 +47,14 @@ Use fictional credentials. Serve fixtures/autofill.html over HTTPS with a device
 
 | Scenario                                     | Expected                                                              |
 | -------------------------------------------- | --------------------------------------------------------------------- |
-| Missing strong biometrics                    | Refuse vault access                                                   |
-| Cold launch / return from background         | Logo and one unlock button; one automatic biometric prompt            |
+| No device credential or strong biometrics    | Refuse vault access                                                   |
+| Cold launch / return from background         | Logo and one unlock button; one automatic system prompt               |
 | Cancel automatic prompt / press Back         | Remain locked without error dialog or automatic retry; button retries |
 | Tap Bloquear while in app                    | Remain locked until button is tapped or app is reopened                |
 | Cancel setup, unlock or target confirmation  | No unlocked session or credential release                             |
-| Create vault, restart app                    | Persistent data, biometric unlock required                            |
+| Create vault, restart app                    | Persistent data, device authentication required                      |
+| Existing vault after update                  | Original biometric unlock migrates it; credential works next time    |
+| Credential only, and biometrics plus credential | Unlock and autofill work with available system methods             |
 | Enable Clave in Android settings             | Setup card reports enabled                                            |
 | New-password form                            | Clave opens authenticated picker                                      |
 | Generate in Ocio                             | Saved before filling; new/confirmation fields filled                  |
@@ -67,8 +69,8 @@ Use fictional credentials. Serve fixtures/autofill.html over HTTPS with a device
 | Background main app or two-minute inactivity | Lock and clear visible state                                          |
 | Concurrent app edit and browser save         | Reject stale revision; unlock to refresh                              |
 | Process dies before picker opens             | Expired request; no false save success                                |
-| Change biometrics on disposable vault        | Key may invalidate; never overwrite existing vault                    |
+| Change biometrics on migrated disposable vault | Credential can still unlock; never overwrite an inaccessible vault  |
 
 ## Verification boundary
 
-The six vault/autofill Kotlin files and document model compile directly against Android API 36. Twelve JVM tests cover matching, generation, crypto and immutable document/category/pending-password operations. Toolchain discovery and shell syntax pass. Full Compose/Gradle APK assembly, manifest merge, R8, Keystore behavior, installation and this device matrix remain unverified: the assistant environment cannot write the Gradle home or resolve dependency-download hosts. No native APK was produced here.
+Release assembly and JVM tests can be run with the build script. Keystore behavior, installation and the device matrix require testing on an Android device; JVM tests do not exercise Android's authentication screens or Keystore.

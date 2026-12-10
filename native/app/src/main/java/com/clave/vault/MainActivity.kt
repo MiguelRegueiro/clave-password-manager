@@ -183,7 +183,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStop() { autoUnlockPending = true; lock(); super.onStop() }
+    override fun onStop() {
+        // Android may place its credential screen over this activity while authentication is pending.
+        // Let the system prompt complete; an already open vault is always locked on backgrounding.
+        if (busy && document == null && !isFinishing) autoUnlockPending = false
+        else { autoUnlockPending = true; lock() }
+        super.onStop()
+    }
     override fun onDestroy() {
         lock()
         clearOwnClipboard()

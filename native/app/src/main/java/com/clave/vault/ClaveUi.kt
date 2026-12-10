@@ -190,13 +190,15 @@ private val DarkPalette = darkColorScheme(
         Text("Clave", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height((canvasHeight * 0.42f - 186.dp).coerceAtLeast(24.dp)))
         FilledTonalIconButton(onClick = unlock, enabled = !busy,
-            modifier = Modifier.size(84.dp).semantics { contentDescription = if (busy) "Autenticando" else "Desbloquear con biometría" },
+            modifier = Modifier.size(84.dp).semantics { contentDescription = if (busy) "Autenticando" else "Desbloquear bóveda" },
             shape = CircleShape, colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
             if (busy) CircularProgressIndicator(Modifier.size(36.dp), strokeWidth = 2.dp)
             else Icon(painterResource(R.drawable.ic_fingerprint), contentDescription = null, modifier = Modifier.size(40.dp))
         }
+        Spacer(Modifier.height(12.dp))
+        Text("Huella o bloqueo del dispositivo", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(canvasHeight * 0.25f))
         }
     }
@@ -557,11 +559,11 @@ private val DarkPalette = darkColorScheme(
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("Ayuda y seguridad") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                HelpSection("Autocompletado", "Activa Clave en Android. En Chrome, selecciona «Autocompletar con otro servicio» y reinicia el navegador. Toca un campo de contraseña, elige Clave, confirma la biometría y revisa el sitio. Puedes elegir una cuenta o generar una contraseña y guardarla en una categoría.")
+                HelpSection("Autocompletado", "Activa Clave en Android. En Chrome, selecciona «Autocompletar con otro servicio» y reinicia el navegador. Toca un campo de contraseña, elige Clave, desbloquea con tu dispositivo y revisa el sitio. Puedes elegir una cuenta o generar una contraseña y guardarla en una categoría.")
                 HelpSection("Cambios de contraseña", "Clave guarda antes de rellenar. Termina el cambio en la web y confírmalo en la cuenta de Clave. Si la web lo rechaza, puedes restaurar la contraseña anterior cuando exista.")
                 HelpSection("Compatibilidad", "Algunas webs y navegadores no exponen campos compatibles. Se rechazan HTTP y formularios ambiguos. Clave no verifica automáticamente la relación entre la app solicitante y el dominio: comprueba ambos antes de confirmar.")
                 HelpSection("Privacidad", "La bóveda se bloquea al salir y tras 2 minutos sin actividad. Los detalles se ocultan en 30 segundos. Las capturas están permitidas: evita compartir contraseñas visibles. El portapapeles se limpia cuando Android lo permite.")
-                HelpSection("Sin recuperación", "No hay copia, exportación ni sincronización. Desinstalar, borrar datos, perder el teléfono o cambiar la biometría puede impedir recuperar tus contraseñas. Usa cuentas de prueba hasta validar el funcionamiento en tu móvil.")
+                HelpSection("Sin recuperación", "No hay copia, exportación ni sincronización. Desinstalar, borrar datos, perder el teléfono o eliminar el bloqueo de pantalla puede impedir recuperar tus contraseñas. Usa cuentas de prueba hasta validar el funcionamiento en tu móvil.")
             }
         }, confirmButton = { TextButton(onClick = { help = false }) { Text("Cerrar") } })
 }

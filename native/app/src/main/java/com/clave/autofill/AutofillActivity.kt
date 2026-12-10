@@ -40,6 +40,7 @@ class AutofillActivity : Activity() {
   private val handler = Handler(Looper.getMainLooper())
   private val expire = Runnable { finish() }
   private var completed = false
+  private var authenticating = false
 
   override fun onCreate(state: Bundle?) {
     super.onCreate(state)
@@ -50,12 +51,14 @@ class AutofillActivity : Activity() {
     request = pending
     layout("Desbloquear Clave")
     text("${request.form.target}\nSolicitado por ${request.form.sourcePackage}")
+    authenticating = true
     cancellation = NativeVault.unlock(this, success = { unlocked ->
+      authenticating = false
       if (isFinishing) { unlocked.close(); return@unlock }
       session = unlocked
       handler.postDelayed(expire, 60000)
       confirmSource()
-    }, failure = { message(it) })
+    }, failure = { authenticating = false; message(it) }, cancelled = { authenticating = false; finish() })
   }
 
   private fun confirmSource() {
@@ -213,12 +216,15 @@ class AutofillActivity : Activity() {
   }
   override fun onStop() {
     super.onStop()
-    cancellation?.cancel()
-    session?.close(); session = null
-    finish()
+    if (!authenticating || isFinishing) {
+      cancellation?.cancel()
+      session?.close(); session = null
+      finish()
+    }
   }
   override fun onDestroy() {
     handler.removeCallbacks(expire)
+    cancellation?.cancel()
     session?.close(); session = null
     super.onDestroy()
   }

@@ -30,6 +30,20 @@ class VaultCryptoTest {
     val key = key()
     assertArrayEquals(key, VaultCrypto.unwrapCipher(pair.private).doFinal(VaultCrypto.wrap(key, pair.public)))
   }
+  @Test fun rewrappingPreservesEncryptedVault() {
+    val generator = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }
+    val old = generator.generateKeyPair()
+    val replacement = generator.generateKeyPair()
+    val originalKey = key()
+    val plaintext = "existing vault".toByteArray()
+    val encrypted = VaultCrypto.encrypt(plaintext, originalKey)
+    val oldWrapped = VaultCrypto.wrap(originalKey, old.public)
+    val migratedKey = VaultCrypto.unwrapCipher(old.private).doFinal(oldWrapped)
+    val newWrapped = VaultCrypto.wrap(migratedKey, replacement.public)
+    val unlockedKey = VaultCrypto.unwrapCipher(replacement.private).doFinal(newWrapped)
+    assertArrayEquals(plaintext, VaultCrypto.decrypt(encrypted, unlockedKey))
+    assertThrows(Exception::class.java) { VaultCrypto.unwrapCipher(old.private).doFinal(newWrapped) }
+  }
   @Test fun rejectsInvalidKeyAndNonceLengths() {
     assertThrows(IllegalArgumentException::class.java) { VaultCrypto.encrypt(byteArrayOf(1), ByteArray(16)) }
     assertThrows(IllegalArgumentException::class.java) { VaultCrypto.decrypt(VaultCrypto.Block(ByteArray(8), ByteArray(16)), key()) }

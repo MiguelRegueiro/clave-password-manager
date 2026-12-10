@@ -58,8 +58,9 @@ jobs:
         run: |
           version_name="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' native/app/build.gradle.kts)"
           expected_tag="v${version_name}"
+          alternate_tag="v-${version_name}"
 
-          if [[ "$GITHUB_REF_NAME" != "$expected_tag" ]]; then
+          if [[ "$GITHUB_REF_NAME" != "$expected_tag" && "$GITHUB_REF_NAME" != "$alternate_tag" ]]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version_name."
             exit 1
           fi

@@ -102,9 +102,32 @@ nav i {
     );
   border-radius: 50%;
 }
+.tools {
+  display: grid;
+  grid-template-columns: max-content 40px;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+}
+.tools a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  opacity: 0.72;
+}
+.tools a:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: #0001;
+}
+.tools a img {
+  width: 21px;
+}
 .reset {
-  margin: 15px auto 0;
-  padding: 13px;
+  padding: 12px 6px;
+  gap: 9px;
   border-radius: 16px;
   color: #535860;
   font-size: 15px;
@@ -137,6 +160,9 @@ nav i {
     width: 100%;
     gap: 6px;
   }
+  .tools {
+    margin: 0;
+  }
   header,
   .reset {
     font-size: 0;
@@ -159,7 +185,7 @@ nav i {
     padding: 8px;
   }
   nav img,
-  i {
+  nav i {
     width: 20px;
     height: 20px;
   }
@@ -211,7 +237,7 @@ article {
   color: #191b1e;
   color-scheme: light;
 }
-.light img:not(.brand):not(.primary img) {
+.light img:not(.brand, .github-mark):not(.primary img) {
   filter: invert(1);
 }
 article:before,
@@ -858,4 +884,16 @@ article:has(.chromeBar) dialog {
 .biometric .link {
   color: #174a91;
   font-size: 16px;
+}
+
+.github-mark {
+  width: 54px;
+}
+@media (max-width: 350px) {
+  nav button {
+    padding: 8px 5px;
+  }
+  header {
+    display: none;
+  }
 }

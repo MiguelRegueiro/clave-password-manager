@@ -407,9 +407,7 @@ function help() {
 const chromeBar = `<div class="chromeBar">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10L12 3L20 10V21H14V14H10V21H4Z"/></svg>
 <div>${icon("settings")} github.example/login</div><b>1</b><strong>⋮</strong></div>`;
-const mark = `<svg width="54" height="54" viewBox="0 0 64 64" aria-label="GitHub">
-<circle cx="32" cy="32" r="31" fill="#1f2328"/>
-<path fill="white" d="M23 63V54Q23 50 19 51C9 51 12 43 7 42Q11 40 14 45Q18 49 24 46L26 43Q9 41 12 25L15 20Q13 14 15 10Q19 10 25 14Q32 12 39 14Q45 10 49 10Q51 14 49 20Q54 25 52 33Q50 42 38 43Q42 45 41 51V63Z"/></svg>`;
+const mark = '<img class="github-mark" src="github.svg" alt="GitHub">';
 function browser(index, signedIn = false) {
   pin = null;
   const account = accounts[index];

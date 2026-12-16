@@ -11,6 +11,8 @@ Aplicación nativa de Android para gestionar contraseñas. Guarda las cuentas de
 - Apariencia clara, oscura o adaptada al sistema.
 - Cifrado local con Android Keystore; no utiliza servidor ni sincronización en la nube.
 
+**[Probar la demo interactiva ↗](https://miguelregueiro.github.io/clave-password-manager/)**
+
 ## Capturas
 
 <p align="center">

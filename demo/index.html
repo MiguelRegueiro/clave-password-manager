@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clave · Demo interactiva</title>
+  <link rel="icon" href="logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <main>
+    <section>
+      <header><img src="logo.svg" alt="" />Clave</header>
+      <nav>
+        <button onclick="switchMode(false)">
+          <img src="logo.svg" alt="" />App Clave
+        </button>
+        <button onclick="switchMode(true)"><i></i>Chrome</button>
+      </nav>
+      <button class="reset" onclick="resetDemo()">
+        <img src="refresh.svg" alt="" />Reiniciar demo
+      </button>
+    </section>
+    <aside>
+      <article>
+        <div class="status">
+          9:41<svg
+            width="51"
+            height="13"
+            viewBox="0 0 51 13"
+            fill="currentColor"
+          >
+            <path d="M0 12L12 1V12ZM16 4Q23 -1 30 4L23 12Z" />
+            <rect x="34" y="2" width="15" height="9" rx="2" />
+            <path d="M50 5h1v3h-1z" />
+          </svg>
+        </div>
+        <div id="screen"></div>
+        <output hidden></output>
+      </article>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</html>

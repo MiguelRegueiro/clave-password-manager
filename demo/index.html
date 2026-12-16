@@ -7,15 +7,14 @@
   <link rel="stylesheet" href="style.css" />
   <main>
     <section>
-      <header><img src="logo.svg" alt="" />Clave</header>
-      <nav>
+      <nav aria-label="Cambiar aplicación">
         <button onclick="switchMode(false)">
           <img src="logo.svg" alt="" />App Clave
         </button>
         <button onclick="switchMode(true)"><i></i>Chrome</button>
       </nav>
       <div class="tools">
-        <button class="reset" onclick="resetDemo()">
+        <button class="reset" title="Reiniciar demo" onclick="resetDemo()">
           <img src="refresh.svg" alt="" />Reiniciar demo
         </button>
         <a

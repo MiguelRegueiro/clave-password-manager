@@ -20,32 +20,21 @@ main {
 section {
   position: absolute;
   right: calc(50% + var(--offset));
-  width: 194px;
+  width: 210px;
+  padding: 8px;
+  border-radius: 23px;
+  background: #ffffffed;
+  border: 1px solid #20222610;
+  box-shadow: 0 6px 24px #1012140a;
 }
-header,
 section button {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-header {
-  font-weight: bold;
-  font-size: 34px;
-  letter-spacing: -1.6px;
-  margin: 0 0 32px 12px;
-}
-header img {
-  width: 48px;
-  border-radius: 14px;
-}
 nav {
   display: grid;
-  gap: 6px;
-  border-radius: 23px;
-  background: #ffffffb0;
-  border: 1px solid #fff;
-  box-shadow: 0 5px 15px #1012140a;
-  padding: 6px;
+  gap: 4px;
 }
 button,
 input,
@@ -72,17 +61,30 @@ img {
   vertical-align: middle;
 }
 nav button {
-  padding: 14px 16px;
-  font-weight: 600;
-  border-radius: 17px;
+  padding: 13px 14px;
+  color: #555b63;
+  font-weight: 500;
+  border-radius: 15px;
 }
 nav button:hover,
 .reset:hover {
   background: #0001;
 }
 nav button[aria-pressed="true"] {
-  background: #25282c;
-  color: white;
+  background: #e9ebee;
+  color: #17191c;
+  font-weight: 600;
+}
+@media (min-width: 671px) {
+  nav button[aria-pressed="true"]::after {
+    content: "";
+    width: 6px;
+    height: 12px;
+    margin: -4px 5px 0 auto;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
 }
 nav img {
   border-radius: 8px;
@@ -108,7 +110,9 @@ nav i {
   white-space: nowrap;
   align-items: center;
   justify-content: center;
-  margin-top: 15px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid #20222616;
 }
 .tools a {
   display: grid;
@@ -157,22 +161,14 @@ nav i {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 100%;
-    gap: 6px;
+    width: fit-content;
+    padding: 3px;
+    gap: 4px;
   }
   .tools {
     margin: 0;
-  }
-  header,
-  .reset {
-    font-size: 0;
-    gap: 0;
-    margin: 0;
-    padding: 4px;
-  }
-  header img {
-    width: 31px;
-    border-radius: 8px;
+    padding: 0;
+    border: none;
   }
   nav {
     display: flex;
@@ -191,6 +187,7 @@ nav i {
   }
   .reset {
     font-size: 0;
+    gap: 0;
     padding: 9px;
   }
 }
@@ -892,8 +889,5 @@ article:has(.chromeBar) dialog {
 @media (max-width: 350px) {
   nav button {
     padding: 8px 5px;
-  }
-  header {
-    display: none;
   }
 }
